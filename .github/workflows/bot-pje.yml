@@ -1,18 +1,25 @@
 name: Bot PJe - captação de processos
 on:
   schedule:
-    # GitHub Actions tem um limite de 6h por execução, e o
-    # expediente (8h-17h Brasília) tem 9h — por isso disparamos
-    # 2 vezes: 8h cobre até ~14h, e 14h cobre o resto até 17h.
     # Cron é sempre em UTC; Brasília = UTC-3 (sem horário de verão).
-    - cron: '0 11 * * 1-5'   # 08:00 em Brasília
-    - cron: '0 17 * * 1-5'   # 14:00 em Brasília
+    # Dispara de hora em hora, das 08h às 17h (Brasília), de seg a sex.
+    # O bot dura até 5h50 por execução (teto de 6h do GitHub) e roda
+    # enquanto status_bots.horario_permitido() for verdadeiro (8h-18h).
+    # A trava "concurrency" abaixo impede duas execuções ao mesmo tempo:
+    # os disparos seguintes ficam na fila e assumem assim que a execução
+    # atual terminar — o bot fica ligado o expediente todo, mesmo que o
+    # GitHub atrase ou perca algum disparo.
+    - cron: '7 11-20 * * 1-5'
   workflow_dispatch:
     inputs:
       ignorar_horario:
         description: 'Rodar mesmo fora da janela 8h-18h (só para testes manuais)'
         type: boolean
         default: false
+concurrency:
+  group: bot-pje
+  cancel-in-progress: false
+
 jobs:
   captar-processos:
     runs-on: ubuntu-latest
