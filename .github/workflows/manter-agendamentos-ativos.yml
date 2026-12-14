@@ -1,0 +1,26 @@
+name: Manter agendamentos ativos
+
+# O GitHub desliga os agendamentos (schedule) de repositórios sem atividade
+# por 60 dias. Este workflow roda toda segunda-feira e reativa todos os
+# workflows do repositório (inclusive ele mesmo), zerando essa contagem.
+on:
+  schedule:
+    - cron: '23 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  reativar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Reativar todos os workflows
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh workflow list --all --json id,name,state | jq -r '.[] | "\(.id)\t\(.name)\t\(.state)"' | while IFS=$'\t' read -r id nome estado; do
+            echo "Workflow: $nome ($estado)"
+            gh workflow enable "$id" || echo "  (não foi possível reativar $nome)"
+          done
